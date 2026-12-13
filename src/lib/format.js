@@ -68,6 +68,26 @@ export const whatsappNumber = (phone) => {
   return digits.length <= 11 ? `55${digits}` : digits
 }
 
+/** "Manutenção", "Tips e Banho em gel", "Tips, Banho em gel e Esmaltação". */
+const joinNames = (names) =>
+  names.length <= 1 ? names.join('') : `${names.slice(0, -1).join(', ')} e ${names[names.length - 1]}`
+
+/**
+ * Mensagem de confirmação do atendimento para o WhatsApp da cliente:
+ * "Olá, Larissa! Tudo bem? Passando para confirmar seu horário de Manutenção hoje às 14:00. Você confirma?"
+ */
+export const confirmationMessage = (appointment, clientName, today = toISODate()) => {
+  const first = String(clientName || '').trim().split(/\s+/)[0]
+  const services = joinNames(appointment.items.map((it) => it.name))
+  const when =
+    appointment.date === today
+      ? 'hoje'
+      : appointment.date === addDays(today, 1)
+        ? 'amanhã'
+        : `no dia ${fromISODate(appointment.date).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}`
+  return `Olá${first ? `, ${first}` : ''}! Tudo bem? Passando para confirmar seu horário de ${services} ${when} às ${appointment.time}. Você confirma?`
+}
+
 export const formatPhone = (phone) => {
   const d = String(phone || '').replace(/\D/g, '').replace(/^55(?=\d{10,11}$)/, '')
   if (d.length === 11) return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`

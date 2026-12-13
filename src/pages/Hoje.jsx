@@ -3,11 +3,20 @@ import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import AppointmentSheet from '../components/AppointmentSheet'
 import ConfirmDoneSheet from '../components/ConfirmDoneSheet'
-import { Avatar, Card, Fab, PageHeader, Segmented, Stepper } from '../components/ui'
+import { Avatar, Card, Fab, PageHeader, Segmented, Stepper, WhatsAppIcon } from '../components/ui'
 import { useData } from '../context/DataContext'
 import { BRAND } from '../lib/brand'
 import { confirmDialog } from '../lib/dialog'
-import { addDays, formatBRL, formatDayLabel, formatLongDate, fromISODate, toISODate } from '../lib/format'
+import {
+  addDays,
+  confirmationMessage,
+  formatBRL,
+  formatDayLabel,
+  formatLongDate,
+  fromISODate,
+  toISODate,
+  whatsappNumber,
+} from '../lib/format'
 import { endTime } from '../lib/schedule'
 import { useToday } from '../lib/useToday'
 
@@ -220,7 +229,7 @@ function Empty({ text }) {
 }
 
 function AppointmentList({ list, onOpen, onToggle, showDate = false }) {
-  const { services } = useData()
+  const { services, clients } = useData()
   return (
     <ul className="space-y-3">
       {list.map((a, i) => (
@@ -237,26 +246,53 @@ function AppointmentList({ list, onOpen, onToggle, showDate = false }) {
                 </p>
               </div>
             </button>
-            {/* Rótulo explícito: o círculo sozinho não deixava claro que significava "concluído". */}
-            <button
-              type="button"
-              onClick={() => onToggle(a)}
-              data-tour={a.done ? undefined : 'concluir'}
-              className={`flex shrink-0 items-center gap-1 rounded-full px-3 py-2 font-display text-xs font-semibold transition active:scale-95 ${
-                a.done ? 'bg-primary text-on-primary' : 'border-2 border-primary/60 text-primary'
-              }`}
-            >
-              {a.done ? (
-                <>
-                  <Check size={14} strokeWidth={3} /> Feito
-                </>
-              ) : (
-                'Concluir'
-              )}
-            </button>
+            <div className="flex shrink-0 items-center gap-2">
+              {!a.done && <ConfirmWhatsApp appointment={a} client={clients.find((c) => c.id === a.clientId)} />}
+              {/* Rótulo explícito: o círculo sozinho não deixava claro que significava "concluído". */}
+              <button
+                type="button"
+                onClick={() => onToggle(a)}
+                data-tour={a.done ? undefined : 'concluir'}
+                className={`flex shrink-0 items-center gap-1 rounded-full px-3 py-2 font-display text-xs font-semibold transition active:scale-95 ${
+                  a.done ? 'bg-primary text-on-primary' : 'border-2 border-primary/60 text-primary'
+                }`}
+              >
+                {a.done ? (
+                  <>
+                    <Check size={14} strokeWidth={3} /> Feito
+                  </>
+                ) : (
+                  'Concluir'
+                )}
+              </button>
+            </div>
           </Card>
         </li>
       ))}
     </ul>
+  )
+}
+
+const normalize = (s) => String(s || '').normalize('NFD').replace(/\p{Diacritic}/gu, '').trim().toLowerCase()
+
+/**
+ * Abre o WhatsApp da cliente com a mensagem de confirmação já escrita.
+ * Não aparece para a cliente genérica "Sem contato" nem sem um número completo
+ * (55 + DDD + 8 ou 9 dígitos).
+ */
+function ConfirmWhatsApp({ appointment, client }) {
+  const wa = whatsappNumber(client?.phone)
+  if (!wa || !/^55\d{10,11}$/.test(wa) || normalize(client.name).startsWith('sem contato')) return null
+  const text = confirmationMessage(appointment, client.name)
+  return (
+    <a
+      href={`https://wa.me/${wa}?text=${encodeURIComponent(text)}`}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={`Confirmar horário com ${client.name} no WhatsApp`}
+      className="grid size-10 shrink-0 place-items-center rounded-full bg-wpp text-white shadow-[0_6px_15px_rgba(37,211,102,0.3)] transition active:scale-90 active:bg-wpp-hover"
+    >
+      <WhatsAppIcon size={20} />
+    </a>
   )
 }
