@@ -246,8 +246,7 @@ function AppointmentList({ list, onOpen, onToggle, showDate = false }) {
                 </p>
               </div>
             </button>
-            {/* WhatsApp em cima do "Concluir": lado a lado, o nome e o serviço ficavam espremidos. */}
-            <div className="flex shrink-0 flex-col items-center gap-2">
+            <div className="flex shrink-0 items-center gap-2">
               {!a.done && <ConfirmWhatsApp appointment={a} client={clients.find((c) => c.id === a.clientId)} />}
               {/* Rótulo explícito: o círculo sozinho não deixava claro que significava "concluído". */}
               <button
@@ -274,10 +273,16 @@ function AppointmentList({ list, onOpen, onToggle, showDate = false }) {
   )
 }
 
-/** Abre o WhatsApp da cliente com a mensagem de confirmação já escrita. */
+const normalize = (s) => String(s || '').normalize('NFD').replace(/\p{Diacritic}/gu, '').trim().toLowerCase()
+
+/**
+ * Abre o WhatsApp da cliente com a mensagem de confirmação já escrita.
+ * Não aparece para a cliente genérica "Sem contato" nem sem um número completo
+ * (55 + DDD + 8 ou 9 dígitos).
+ */
 function ConfirmWhatsApp({ appointment, client }) {
   const wa = whatsappNumber(client?.phone)
-  if (!wa) return null
+  if (!wa || !/^55\d{10,11}$/.test(wa) || normalize(client.name).startsWith('sem contato')) return null
   const text = confirmationMessage(appointment, client.name)
   return (
     <a
@@ -285,9 +290,9 @@ function ConfirmWhatsApp({ appointment, client }) {
       target="_blank"
       rel="noopener noreferrer"
       aria-label={`Confirmar horário com ${client.name} no WhatsApp`}
-      className="grid size-11 shrink-0 place-items-center rounded-full bg-wpp text-white shadow-[0_6px_15px_rgba(37,211,102,0.3)] transition active:scale-90 active:bg-wpp-hover"
+      className="grid size-10 shrink-0 place-items-center rounded-full bg-wpp text-white shadow-[0_6px_15px_rgba(37,211,102,0.3)] transition active:scale-90 active:bg-wpp-hover"
     >
-      <WhatsAppIcon size={21} />
+      <WhatsAppIcon size={20} />
     </a>
   )
 }
