@@ -1,5 +1,6 @@
-import { AlertTriangle, Check, Clock, Trash2 } from 'lucide-react'
+import { AlertTriangle, Check, ChevronRight, Clock, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useData } from '../context/DataContext'
 import { useSaving } from '../lib/useSaving'
 import { confirmDialog } from '../lib/dialog'
@@ -43,6 +44,9 @@ export default function AppointmentSheet({ open, onClose, appointment, defaultDa
     appointment ? { ...appointment, phone: '' } : { ...emptyForm(defaultDate), ...preset },
   )
   const [saving, run] = useSaving()
+  // Atendimento que está ocupando o horário, aberto por cima deste formulário
+  // (o que já foi digitado aqui continua intacto ao fechar).
+  const [peek, setPeek] = useState(null)
 
   const set = (patch) => setForm((f) => ({ ...f, ...patch }))
 
@@ -88,7 +92,7 @@ export default function AppointmentSheet({ open, onClose, appointment, defaultDa
   const handleSave = async () => {
     if (!canSave) return
     if (conflicts.length) {
-      const list = conflicts.map((c) => `• ${describeAppointment(c, services)}`).join('\n')
+      const list = conflicts.map((c) => `• ${describeAppointment(c, services)}${c.done ? ' (já concluído)' : ''}`).join('\n')
       const ok = await confirmDialog({
         title: 'Horário ocupado',
         message: `Esse horário cruza com:\n${list}`,
@@ -202,12 +206,25 @@ export default function AppointmentSheet({ open, onClose, appointment, defaultDa
         {conflicts.length > 0 && (
           <div className="flex gap-2 rounded-2xl border border-amber-400/50 bg-amber-400/10 px-4 py-3 text-sm">
             <AlertTriangle size={18} className="mt-0.5 shrink-0 text-amber-500" />
-            <div>
+            <div className="min-w-0 flex-1">
               <p className="font-bold">Horário ocupado</p>
               {conflicts.map((c) => (
-                <p key={c.id} className="text-muted">
-                  {describeAppointment(c, services)}
-                </p>
+                <button
+                  key={c.id}
+                  type="button"
+                  onClick={() => setPeek(c)}
+                  className="-mx-2 flex w-[calc(100%+1rem)] items-center gap-2 rounded-xl px-2 py-1.5 text-left active:bg-amber-400/15"
+                >
+                  <span className="min-w-0 flex-1 text-muted">
+                    {describeAppointment(c, services)}
+                    {c.done && (
+                      <span className="ml-1.5 inline-block rounded-full bg-primary/15 px-2 py-0.5 text-xs font-bold text-primary">
+                        já concluído
+                      </span>
+                    )}
+                  </span>
+                  <ChevronRight size={16} className="shrink-0 text-muted" aria-label="Abrir" />
+                </button>
               ))}
             </div>
           </div>
@@ -271,6 +288,16 @@ export default function AppointmentSheet({ open, onClose, appointment, defaultDa
           </div>
         </div>
       </div>
+      {peek &&
+        createPortal(
+          <AppointmentSheet
+            key={peek.id}
+            open
+            appointment={appointments.find((a) => a.id === peek.id) ?? peek}
+            onClose={() => setPeek(null)}
+          />,
+          document.body,
+        )}
     </Sheet>
   )
 }
