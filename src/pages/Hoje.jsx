@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import AppointmentSheet from '../components/AppointmentSheet'
 import ConfirmDoneSheet from '../components/ConfirmDoneSheet'
+import EarlyDoneSheet from '../components/EarlyDoneSheet'
 import { Avatar, Card, Fab, PageHeader, Segmented, Stepper, WhatsAppIcon } from '../components/ui'
 import { useData } from '../context/DataContext'
 import { BRAND } from '../lib/brand'
@@ -46,7 +47,14 @@ export default function Hoje() {
   const confirming = appointments.find((a) => a.id === params.get('concluir'))
   const closeConfirm = () => setParams({}, { replace: true })
 
+  // Concluir algo marcado para depois de hoje pergunta o dia real (ver EarlyDoneSheet).
+  const [early, setEarly] = useState(null)
+
   const toggleDone = async (a) => {
+    if (!a.done && a.date > today) {
+      setEarly(a)
+      return
+    }
     if (a.done) {
       const ok = await confirmDialog({
         title: 'Voltar para "agendado"?',
@@ -99,6 +107,7 @@ export default function Hoje() {
         defaultDate={mode === 'dia' ? date : toISODate()}
         onClose={() => setSheet({ open: false, appointment: null })}
       />
+      {early && <EarlyDoneSheet appointment={early} onClose={() => setEarly(null)} />}
       {confirming && (
         <ConfirmDoneSheet
           appointment={confirming}
