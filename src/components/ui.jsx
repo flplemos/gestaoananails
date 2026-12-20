@@ -148,14 +148,21 @@ export function Segmented({ options, value, onChange }) {
   )
 }
 
-export function Stepper({ label, onPrev, onNext, onLabelClick }) {
+export function Stepper({ label, onPrev, onNext, onLabelClick, labelIcon: LabelIcon, labelHint }) {
   return (
     <div className="flex items-center justify-between rounded-full bg-surface p-1 shadow-card">
       <button type="button" onClick={onPrev} aria-label="Anterior" className="grid size-11 place-items-center rounded-full text-primary active:bg-soft">
         <ChevronLeft size={20} />
       </button>
-      <button type="button" onClick={onLabelClick} className="min-h-11 flex-1 font-display text-sm font-semibold capitalize text-primary">
-        {label}
+      <button
+        type="button"
+        onClick={onLabelClick}
+        aria-label={labelHint ? `${label}. ${labelHint}` : undefined}
+        className="flex min-h-11 flex-1 items-center justify-center gap-1.5 font-display text-sm font-semibold text-primary"
+      >
+        {LabelIcon && <LabelIcon size={15} className="opacity-80" />}
+        {/* Só a primeira letra maiúscula ("Qui., 24 de dez.", não "24 De Dez."). */}
+        <span className="inline-block first-letter:uppercase">{label}</span>
       </button>
       <button type="button" onClick={onNext} aria-label="Próximo" className="grid size-11 place-items-center rounded-full text-primary active:bg-soft">
         <ChevronRight size={20} />
