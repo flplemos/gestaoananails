@@ -1,8 +1,9 @@
-import { AlertCircle, CalendarHeart, Check, ChevronRight, Clock } from 'lucide-react'
-import { useState } from 'react'
+import { AlertCircle, CalendarDays, CalendarHeart, Check, ChevronRight, Clock } from 'lucide-react'
+import { useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import AppointmentSheet from '../components/AppointmentSheet'
 import ConfirmDoneSheet from '../components/ConfirmDoneSheet'
+import DayPicker from '../components/DayPicker'
 import EarlyDoneSheet from '../components/EarlyDoneSheet'
 import { Avatar, Card, Fab, PageHeader, Segmented, Stepper, WhatsAppIcon } from '../components/ui'
 import { useData } from '../context/DataContext'
@@ -89,7 +90,9 @@ export default function Hoje() {
         {mode === 'dia' ? (
           <DayView
             date={date}
+            today={today}
             setDate={setDate}
+            appointments={appointments}
             list={appointments.filter((a) => a.date === date)}
             onOpen={openAppointment}
             onToggle={toggleDone}
@@ -122,29 +125,80 @@ export default function Hoje() {
   )
 }
 
-function DayView({ date, setDate, list, onOpen, onToggle }) {
+function DayView({ date, today, setDate, appointments, list, onOpen, onToggle }) {
   const done = list.filter((a) => a.done)
+  const [picking, setPicking] = useState(false)
+  const step = (n) => setDate((d) => addDays(d, n))
+
+  // Arrastar a lista para o lado troca de dia (só gesto claramente horizontal,
+  // para não brigar com a rolagem da tela).
+  const touch = useRef(null)
+  const onTouchStart = (e) => {
+    const t = e.touches[0]
+    touch.current = { x: t.clientX, y: t.clientY }
+  }
+  const onTouchEnd = (e) => {
+    if (!touch.current) return
+    const t = e.changedTouches[0]
+    const dx = t.clientX - touch.current.x
+    const dy = t.clientY - touch.current.y
+    touch.current = null
+    if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 2) step(dx < 0 ? 1 : -1)
+  }
+
   return (
     <>
-      <SummaryCard
-        tour="resumo"
-        label={`Faturamento de ${formatDayLabel(date).toLowerCase()}`}
-        value={formatBRL(sum(done))}
-        stats={[
-          ['Previsto', formatBRL(sum(list))],
-          ['Atendimentos', `${done.length}/${list.length}`],
-        ]}
-      />
-      <Stepper
-        label={formatDayLabel(date)}
-        onPrev={() => setDate((d) => addDays(d, -1))}
-        onNext={() => setDate((d) => addDays(d, 1))}
-        onLabelClick={() => setDate(toISODate())}
-      />
-      {list.length === 0 ? (
-        <Empty text="Toque no + para registrar um atendimento." />
-      ) : (
-        <AppointmentList list={list} onOpen={onOpen} onToggle={onToggle} />
+      <div className="flex items-center gap-2">
+        <div className="min-w-0 flex-1">
+          <Stepper
+            label={formatDayLabel(date)}
+            labelIcon={date === today ? undefined : CalendarDays}
+            labelHint="Toque para escolher no calendário"
+            onPrev={() => step(-1)}
+            onNext={() => step(1)}
+            onLabelClick={() => setPicking(true)}
+          />
+        </div>
+        {/* Botão de largura fixa e sempre presente: a seta › nunca muda de lugar,
+            então toques seguidos não caem nele sem querer. Em hoje abre o
+            calendário; nos outros dias volta para hoje. */}
+        {date === today ? (
+          <button
+            type="button"
+            onClick={() => setPicking(true)}
+            aria-label="Escolher dia no calendário"
+            className="grid min-h-11 w-[4.5rem] shrink-0 place-items-center rounded-full bg-surface text-primary shadow-card transition active:scale-95"
+          >
+            <CalendarDays size={20} />
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setDate(today)}
+            className="min-h-11 w-[4.5rem] shrink-0 rounded-full bg-surface font-display text-sm font-semibold text-primary shadow-card transition active:scale-95"
+          >
+            Hoje
+          </button>
+        )}
+      </div>
+      <div onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} className="space-y-4">
+        <SummaryCard
+          tour="resumo"
+          label={`Faturamento de ${formatDayLabel(date).toLowerCase()}`}
+          value={formatBRL(sum(done))}
+          stats={[
+            ['Previsto', formatBRL(sum(list))],
+            ['Atendimentos', `${done.length}/${list.length}`],
+          ]}
+        />
+        {list.length === 0 ? (
+          <Empty text="Toque no + para registrar um atendimento." />
+        ) : (
+          <AppointmentList list={list} onOpen={onOpen} onToggle={onToggle} />
+        )}
+      </div>
+      {picking && (
+        <DayPicker value={date} appointments={appointments} onPick={setDate} onClose={() => setPicking(false)} />
       )}
     </>
   )
