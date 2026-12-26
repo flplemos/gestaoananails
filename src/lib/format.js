@@ -88,6 +88,45 @@ export const confirmationMessage = (appointment, clientName, today = toISODate()
   return `Olá${first ? `, ${first}` : ''}! Tudo bem? Passando para confirmar seu horário de ${services} ${when} às ${appointment.time}. Você confirma?`
 }
 
+/**
+ * Aviso enviado logo após agendar (texto definido pela Ana): horário, regras de
+ * atraso e desistência, e o link do local (`place`, ver BRAND).
+ * *Entre asteriscos* vira negrito no WhatsApp.
+ */
+export const bookedMessage = (appointment, clientName, place, today = toISODate()) => {
+  const first = String(clientName || '').trim().split(/\s+/)[0]
+  const services = joinNames(appointment.items.map((it) => it.name))
+  const date = fromISODate(appointment.date)
+  const day = date.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })
+  const when =
+    appointment.date === today
+      ? `hoje, ${day}`
+      : appointment.date === addDays(today, 1)
+        ? `amanhã, ${day}`
+        : `${date.toLocaleDateString('pt-BR', { weekday: 'long' })}, ${day}`
+  return [
+    `Olá${first ? `, ${first}` : ''}! Tudo bem?`,
+    `Seu horário de *${services}* está confirmado para *${when}, às ${appointment.time}*.`,
+    'Solicitamos que compareça no horário marcado (*tolerância de atraso de 15 minutos*). Em caso de desistência ou necessidade de reagendamento, pedimos a gentileza de avisar com *1 dia de antecedência* ou, no mínimo, *1 hora antes*.',
+    place && `*Endereço:* ${place.address}\n${place.mapUrl}`,
+    'Aguardamos você. ❤️❤️',
+  ]
+    .filter(Boolean)
+    .join('\n\n')
+}
+
+const plain = (s) => String(s || '').normalize('NFD').replace(/\p{Diacritic}/gu, '').trim().toLowerCase()
+
+/**
+ * Número da cliente pronto para o wa.me, ou '' quando não dá para mandar
+ * mensagem: cliente genérica "Sem contato" ou número incompleto
+ * (55 + DDD + 8 ou 9 dígitos).
+ */
+export const clientWhatsApp = (client) => {
+  const wa = whatsappNumber(client?.phone)
+  return /^55\d{10,11}$/.test(wa) && !plain(client.name).startsWith('sem contato') ? wa : ''
+}
+
 export const formatPhone = (phone) => {
   const d = String(phone || '').replace(/\D/g, '').replace(/^55(?=\d{10,11}$)/, '')
   if (d.length === 11) return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`

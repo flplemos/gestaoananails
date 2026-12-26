@@ -21,6 +21,7 @@ export const BRAND = DEMO
       watermark: null,
       slogan: 'Agenda, clientes e faturamento para manicure',
       defaultThemeName: 'Clássico',
+      place: null,
     }
   : {
       name: 'Ana Nails',
@@ -29,4 +30,9 @@ export const BRAND = DEMO
       watermark: '/logo.png',
       slogan: 'Sua autoestima começa nas unhas',
       defaultThemeName: 'Ana Nails',
+      // Local de atendimento, enviado na mensagem de horário marcado.
+      place: {
+        address: 'Rua Carmindo Quadros, 23 – Nova Parnamirim (Salão Kamila Barbosa)',
+        mapUrl: 'https://maps.google.com/?q=Rua+Carmindo+Quadros,+23,+Nova+Parnamirim',
+      },
     }
