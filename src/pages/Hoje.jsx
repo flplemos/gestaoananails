@@ -11,13 +11,13 @@ import { BRAND } from '../lib/brand'
 import { confirmDialog } from '../lib/dialog'
 import {
   addDays,
+  clientWhatsApp,
   confirmationMessage,
   formatBRL,
   formatDayLabel,
   formatLongDate,
   fromISODate,
   toISODate,
-  whatsappNumber,
 } from '../lib/format'
 import { endTime } from '../lib/schedule'
 import { useToday } from '../lib/useToday'
@@ -336,16 +336,14 @@ function AppointmentList({ list, onOpen, onToggle, showDate = false }) {
   )
 }
 
-const normalize = (s) => String(s || '').normalize('NFD').replace(/\p{Diacritic}/gu, '').trim().toLowerCase()
-
 /**
  * Abre o WhatsApp da cliente com a mensagem de confirmação já escrita.
  * Não aparece para a cliente genérica "Sem contato" nem sem um número completo
  * (55 + DDD + 8 ou 9 dígitos).
  */
 function ConfirmWhatsApp({ appointment, client }) {
-  const wa = whatsappNumber(client?.phone)
-  if (!wa || !/^55\d{10,11}$/.test(wa) || normalize(client.name).startsWith('sem contato')) return null
+  const wa = clientWhatsApp(client)
+  if (!wa) return null
   const text = confirmationMessage(appointment, client.name)
   return (
     <a

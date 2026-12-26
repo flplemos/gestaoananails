@@ -2,9 +2,10 @@ import { AlertTriangle, Check, ChevronRight, Clock, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useData } from '../context/DataContext'
+import { BRAND } from '../lib/brand'
 import { useSaving } from '../lib/useSaving'
 import { confirmDialog } from '../lib/dialog'
-import { formatBRL } from '../lib/format'
+import { bookedMessage, clientWhatsApp, formatBRL, formatDayLabel, toISODate } from '../lib/format'
 import {
   DEFAULT_DURATION,
   appointmentDuration,
@@ -14,7 +15,7 @@ import {
   formatDuration,
   fromMinutes,
 } from '../lib/schedule'
-import { Button, Field, Segmented, Sheet, inputClass } from './ui'
+import { Avatar, Button, Card, Field, Segmented, Sheet, WhatsAppIcon, inputClass } from './ui'
 
 /** Próxima meia hora cheia; depois das 23:30 fica em 23:30 (não vira "00:00" de hoje). */
 const nowTime = () => {
@@ -47,6 +48,8 @@ export default function AppointmentSheet({ open, onClose, appointment, defaultDa
   // Atendimento que está ocupando o horário, aberto por cima deste formulário
   // (o que já foi digitado aqui continua intacto ao fechar).
   const [peek, setPeek] = useState(null)
+  // Acabou de agendar: oferece avisar a cliente no WhatsApp.
+  const [booked, setBooked] = useState(null)
 
   const set = (patch) => setForm((f) => ({ ...f, ...patch }))
 
@@ -115,7 +118,14 @@ export default function AppointmentSheet({ open, onClose, appointment, defaultDa
         done: form.done,
       }
       if (appointment) await update('appointments', appointment.id, values)
-      else await create('appointments', values)
+      else {
+        const row = await create('appointments', values)
+        const wa = clientWhatsApp(client)
+        if (wa && !values.done && values.date >= toISODate()) {
+          setBooked({ appointment: row, wa })
+          return
+        }
+      }
       onClose()
     })
   }
@@ -124,6 +134,10 @@ export default function AppointmentSheet({ open, onClose, appointment, defaultDa
     if (!(await confirmDialog({ title: 'Excluir este atendimento?', confirmLabel: 'Excluir', danger: true }))) return
     await remove('appointments', appointment.id)
     onClose()
+  }
+
+  if (open && booked) {
+    return <BookedSheet appointment={booked.appointment} wa={booked.wa} services={services} onClose={onClose} />
   }
 
   return (
@@ -298,6 +312,51 @@ export default function AppointmentSheet({ open, onClose, appointment, defaultDa
           />,
           document.body,
         )}
+    </Sheet>
+  )
+}
+
+/** Logo após agendar: o horário já está salvo; um toque abre o WhatsApp com o aviso pronto. */
+function BookedSheet({ appointment, wa, services, onClose }) {
+  const text = bookedMessage(appointment, appointment.clientName, BRAND.place)
+  return (
+    <Sheet
+      open
+      onClose={onClose}
+      title="Atendimento agendado"
+      footer={
+        <div className="space-y-2">
+          <a
+            href={`https://wa.me/${wa}?text=${encodeURIComponent(text)}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => setTimeout(onClose, 300)}
+            className="flex w-full items-center justify-center gap-2 rounded-full bg-wpp px-5 py-3 font-display font-semibold text-white transition active:bg-wpp-hover"
+          >
+            <WhatsAppIcon size={20} /> Avisar no WhatsApp
+          </a>
+          <Button variant="ghost" className="w-full text-sm" onClick={onClose}>
+            Agora não
+          </Button>
+        </div>
+      }
+    >
+      <Card className="flex items-center gap-3 p-4">
+        <Avatar name={appointment.clientName} />
+        <div className="min-w-0 flex-1">
+          <p className="truncate font-bold">{appointment.clientName}</p>
+          <p className="text-sm text-muted">{appointment.items.map((i) => i.name).join(' + ')}</p>
+          <p className="mt-1 flex items-center gap-1 text-xs font-bold text-primary">
+            <Clock size={12} /> {formatDayLabel(appointment.date)} · {appointment.time}–{endTime(appointment, services)}
+          </p>
+        </div>
+      </Card>
+      <p className="mt-4 mb-1.5 px-1 text-sm font-bold">Mensagem que será enviada</p>
+      <p className="whitespace-pre-line break-words rounded-2xl bg-soft px-4 py-3 text-sm">
+        {/* Mostra o *negrito* do WhatsApp como a cliente vai ver. */}
+        {text.split(/\*([^*\n]+)\*/).map((part, i) => (i % 2 ? <b key={i}>{part}</b> : part))}
+      </p>
+      <p className="mt-2 px-1 text-xs text-muted">Dá para editar no WhatsApp antes de enviar.</p>
     </Sheet>
   )
 }
