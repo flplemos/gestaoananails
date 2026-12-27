@@ -31,8 +31,6 @@ export const BRAND = DEMO
       slogan: 'Sua autoestima começa nas unhas',
       defaultThemeName: 'Ana Nails',
       // Local de atendimento, enviado na mensagem de horário marcado.
-      place: {
-        address: 'Rua Carmindo Quadros, 23 – Nova Parnamirim (Salão Kamila Barbosa)',
-        mapUrl: 'https://maps.google.com/?q=Rua+Carmindo+Quadros,+23,+Nova+Parnamirim',
-      },
+      // Só o texto: o próprio WhatsApp deixa o endereço clicável e abre o mapa.
+      place: 'Rua Carmindo Quadros, 23 – Nova Parnamirim (Salão Kamila Barbosa)',
     }

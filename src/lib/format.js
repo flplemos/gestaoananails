@@ -90,7 +90,7 @@ export const confirmationMessage = (appointment, clientName, today = toISODate()
 
 /**
  * Aviso enviado logo após agendar (texto definido pela Ana): horário, regras de
- * atraso e desistência, e o link do local (`place`, ver BRAND).
+ * atraso e desistência, e o endereço (`place`, ver BRAND).
  * *Entre asteriscos* vira negrito no WhatsApp.
  */
 export const bookedMessage = (appointment, clientName, place, today = toISODate()) => {
@@ -105,10 +105,9 @@ export const bookedMessage = (appointment, clientName, place, today = toISODate(
         ? `amanhã, ${day}`
         : `${date.toLocaleDateString('pt-BR', { weekday: 'long' })}, ${day}`
   return [
-    `Olá${first ? `, ${first}` : ''}! Tudo bem?`,
-    `Seu horário de *${services}* está confirmado para *${when}, às ${appointment.time}*.`,
+    `${first ? `${first}, seu` : 'Seu'} horário de *${services}* está confirmado para *${when}, às ${appointment.time}*.`,
     'Solicitamos que compareça no horário marcado (*tolerância de atraso de 15 minutos*). Em caso de desistência ou necessidade de reagendamento, pedimos a gentileza de avisar com *1 dia de antecedência* ou, no mínimo, *1 hora antes*.',
-    place && `*Endereço:* ${place.address}\n${place.mapUrl}`,
+    place && `*Endereço:* ${place}`,
     'Aguardamos você. ❤️❤️',
   ]
     .filter(Boolean)
